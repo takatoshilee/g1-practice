@@ -1,0 +1,876 @@
+<!-- Ontario G1 — Rules of the Road practice engine -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --guide-green:#04553A;
+    --green-deep:#02341F;
+    --green-mid:#0A6B49;
+    --asphalt:#22262A;
+    --board:#FCFBF6;
+    --board-dim:#EDEBE2;
+    --school-zone:#CBE55E;
+    --stop-red:#B3282D;
+    --line-yellow:#E3B32A;
+    --slate:#6B7078;
+    --disp:"Barlow Condensed","Haettenschweiler","Arial Narrow",sans-serif;
+    --body:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+
+  .g1{
+    font-family:var(--body);
+    background:var(--guide-green);
+    background-image:radial-gradient(ellipse at 50% -20%, var(--green-mid) 0%, var(--guide-green) 55%, var(--green-deep) 100%);
+    color:var(--board);
+    padding:20px 16px 56px;
+    min-height:100%;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:780px;margin:0 auto}
+
+  .signhead{
+    border:2px solid rgba(252,251,246,.85);
+    border-radius:10px;
+    padding:22px 24px;
+    margin-bottom:22px;
+    background:rgba(2,52,31,.35);
+  }
+  .eyebrow{
+    font-family:var(--disp);
+    font-weight:600;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    font-size:12px;
+    color:var(--school-zone);
+    display:flex;align-items:center;gap:10px;
+  }
+  .eyebrow::after{content:"";flex:1;height:1px;background:rgba(203,229,94,.35)}
+  h1{
+    font-family:var(--disp);
+    font-weight:700;
+    font-size:clamp(34px,7vw,54px);
+    line-height:.95;
+    letter-spacing:-.01em;
+    text-transform:uppercase;
+    margin:10px 0 8px;
+  }
+  .sub{font-size:14.5px;color:rgba(252,251,246,.72);max-width:56ch;line-height:1.5}
+  .sub b{color:var(--school-zone);font-weight:600}
+
+  .road{
+    height:26px;
+    background:var(--asphalt);
+    border-radius:4px;
+    margin:20px 0 6px;
+    display:flex;
+    gap:5px;
+    padding:11px 6px;
+    align-items:center;
+    box-shadow:inset 0 2px 6px rgba(0,0,0,.45);
+  }
+  .lane{flex:1;height:4px;background:#454A50;border-radius:2px;transition:background .25s ease,transform .25s ease}
+  .lane.done{background:var(--line-yellow)}
+  .lane.miss{background:var(--stop-red)}
+  .lane.here{background:var(--school-zone);transform:scaleY(2.2)}
+  .roadmeta{
+    display:flex;justify-content:space-between;
+    font-family:var(--mono);font-size:11.5px;
+    color:rgba(252,251,246,.6);letter-spacing:.04em;
+  }
+
+  /* mastery meter for smart review */
+  .masterline{display:flex;align-items:flex-start;gap:14px;justify-content:space-between;flex-wrap:wrap;margin:18px 0 4px}
+  .masterline .lab{font-size:13px;color:rgba(252,251,246,.82);line-height:1.4}
+  .masterline .lab b{color:var(--school-zone);font-weight:600}
+  .masterline .lab .sm{font-size:11.5px;color:rgba(252,251,246,.55)}
+  .meter{height:10px;background:var(--asphalt);border-radius:5px;overflow:hidden;margin:7px 0 2px;box-shadow:inset 0 1px 3px rgba(0,0,0,.45)}
+  .meter .mfill{height:100%;background:linear-gradient(90deg,var(--line-yellow),var(--school-zone));transition:width .35s ease}
+
+  .board{
+    background:var(--board);
+    color:var(--asphalt);
+    border:3px solid var(--asphalt);
+    border-radius:8px;
+    padding:24px;
+    margin-top:18px;
+  }
+  .tag{
+    display:inline-block;
+    font-family:var(--disp);font-weight:600;
+    text-transform:uppercase;letter-spacing:.14em;font-size:11.5px;
+    background:var(--asphalt);color:var(--board);
+    padding:4px 9px;border-radius:3px;margin-bottom:14px;
+  }
+  .qtext{font-size:19px;line-height:1.42;font-weight:500;margin-bottom:18px}
+
+  /* per-card mastery pips */
+  .pipsrow{display:flex;align-items:center;gap:12px;margin:-4px 0 16px}
+  .pips{display:flex;gap:6px;align-items:center}
+  .pip{width:14px;height:14px;border-radius:50%;border:2px solid #C7C3B4;background:transparent;transition:background .2s ease,border-color .2s ease}
+  .pip.on{background:#2F7D32;border-color:#2F7D32}
+  .plab{font-size:12.5px;color:var(--slate);line-height:1.35}
+
+  .opt{
+    display:flex;gap:13px;align-items:flex-start;
+    width:100%;text-align:left;
+    background:transparent;
+    border:2px solid #D3D0C4;
+    border-radius:6px;
+    padding:13px 15px;margin-bottom:9px;
+    font:inherit;font-size:15.5px;line-height:1.4;
+    color:var(--asphalt);
+    cursor:pointer;
+    transition:border-color .12s ease,background .12s ease;
+  }
+  .opt:hover:not(:disabled){border-color:var(--asphalt);background:#F2F0E6}
+  .opt:focus-visible{outline:3px solid var(--guide-green);outline-offset:2px}
+  .opt:disabled{cursor:default}
+  .key{
+    font-family:var(--mono);font-weight:600;font-size:12px;
+    min-width:22px;height:22px;border-radius:3px;
+    background:#E2DFD2;color:var(--slate);
+    display:grid;place-items:center;flex-shrink:0;margin-top:1px;
+  }
+  .opt.picked{border-color:var(--asphalt);background:#EFEDE2}
+  .opt.right{border-color:#2F7D32;background:#E9F3E2}
+  .opt.right .key{background:#2F7D32;color:#fff}
+  .opt.wrong{border-color:var(--stop-red);background:#F7E7E7}
+  .opt.wrong .key{background:var(--stop-red);color:#fff}
+
+  .explain{
+    border-left:4px solid var(--line-yellow);
+    background:#F5F2E4;
+    padding:13px 15px;margin-top:14px;border-radius:0 5px 5px 0;
+    font-size:14.5px;line-height:1.55;
+  }
+  .explain b{font-weight:600}
+  .verdict{font-family:var(--disp);font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:13px;display:block;margin-bottom:5px}
+  .verdict.ok{color:#2F7D32}
+  .verdict.no{color:var(--stop-red)}
+  .lockmsg{font-family:var(--disp);font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:12px;color:#2F7D32;margin-top:9px}
+
+  .btn{
+    font-family:var(--disp);font-weight:600;
+    text-transform:uppercase;letter-spacing:.12em;font-size:14px;
+    padding:12px 22px;border-radius:5px;border:2px solid var(--asphalt);
+    background:var(--asphalt);color:var(--board);cursor:pointer;
+    transition:transform .1s ease,background .12s ease;
+  }
+  .btn:hover{background:#000}
+  .btn:active{transform:translateY(1px)}
+  .btn:focus-visible{outline:3px solid var(--school-zone);outline-offset:2px}
+  .btn.ghost{background:transparent;color:var(--asphalt)}
+  .btn.ghost:hover{background:#EAE7DA}
+  .btn.danger{border-color:var(--stop-red);background:transparent;color:var(--stop-red)}
+  .btn.danger:hover{background:#F7E7E7}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+  .hint{font-family:var(--mono);font-size:11.5px;color:var(--slate);letter-spacing:.03em}
+
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+  @media(max-width:620px){.modes{grid-template-columns:1fr}}
+  .mode{
+    text-align:left;background:var(--board);color:var(--asphalt);
+    border:3px solid var(--asphalt);border-radius:8px;padding:17px 18px;cursor:pointer;
+    transition:transform .12s ease;
+  }
+  .mode:hover{transform:translateY(-2px)}
+  .mode:disabled{opacity:.42;cursor:not-allowed;transform:none}
+  .mode:focus-visible{outline:3px solid var(--school-zone);outline-offset:3px}
+  .mode.hot{grid-column:1 / -1;border-color:#2F7D32;background:linear-gradient(180deg,#F2F7EC,var(--board))}
+  .mode h3{font-family:var(--disp);text-transform:uppercase;letter-spacing:.06em;font-size:20px;font-weight:700;margin-bottom:5px}
+  .mode.hot h3{font-size:23px}
+  .mode p{font-size:13.5px;color:var(--slate);line-height:1.45}
+  .mode .badge{font-family:var(--mono);font-size:11px;color:#2F7D32;font-weight:600;letter-spacing:.05em;display:block;margin-top:8px}
+
+  select{
+    font:inherit;font-size:15px;padding:11px 12px;border-radius:5px;
+    border:2px solid var(--asphalt);background:var(--board);color:var(--asphalt);width:100%;margin-top:12px;
+  }
+
+  .score{font-family:var(--disp);font-weight:700;font-size:76px;line-height:.9;letter-spacing:-.02em}
+  .stamp{
+    display:inline-block;font-family:var(--disp);font-weight:700;letter-spacing:.2em;
+    text-transform:uppercase;font-size:15px;padding:8px 16px;border:3px solid;border-radius:4px;margin-bottom:16px;
+  }
+  .stamp.pass{color:#2F7D32;border-color:#2F7D32}
+  .stamp.fail{color:var(--stop-red);border-color:var(--stop-red)}
+  .bars{margin-top:20px}
+  .bar{display:grid;grid-template-columns:1fr 44px;gap:10px;align-items:center;margin-bottom:9px}
+  .bar .name{font-size:13.5px}
+  .bar .track{height:7px;background:var(--board-dim);border-radius:4px;overflow:hidden;margin-top:5px}
+  .bar .fill{height:100%;border-radius:4px}
+  .bar .pct{font-family:var(--mono);font-size:12.5px;text-align:right;color:var(--slate)}
+  .missitem{border-top:1px solid var(--board-dim);padding:14px 0}
+  .missitem:last-child{padding-bottom:0}
+  .missitem .mq{font-weight:500;font-size:15px;line-height:1.4;margin-bottom:7px}
+  .missitem .ma{font-size:14px;color:#2F7D32;font-weight:500}
+  .missitem .mx{font-size:14px;color:var(--stop-red);text-decoration:line-through;opacity:.75}
+  .missitem .me{font-size:13.5px;color:var(--slate);margin-top:6px;line-height:1.5}
+
+  .foot{margin-top:26px;font-size:12.5px;color:rgba(252,251,246,.5);line-height:1.55}
+  .foot code{font-family:var(--mono);font-size:11.5px}
+  .foot #savenote{color:rgba(203,229,94,.7)}
+  .foot a{color:rgba(203,229,94,.75);text-decoration:underline;text-underline-offset:2px}
+
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="g1">
+<div class="wrap">
+
+  <div class="signhead">
+    <div class="eyebrow">Ontario &middot; Class G1 knowledge test</div>
+    <h1>Rules of the Road</h1>
+    <p class="sub">The section you have to rewrite. Twenty questions, <b>16 correct to pass</b>, no time limit. <b id="bankcount">0</b> questions across 14 topics, all rules &mdash; no signs. <b>Smart Review</b> keeps bringing back anything you miss, on its own, until it sticks.</p>
+  </div>
+
+  <div id="app"></div>
+
+  <p class="foot">
+    <span id="savenote"></span>
+    Sourced from the Official MTO Driver's Handbook and Ontario's demerit / penalty tables. Keyboard: <code>1&ndash;4</code> to answer, <code>Enter</code> to continue. &middot; <a href="#" id="sharelink">Copy progress link</a>
+  </p>
+</div>
+</div>
+
+<script>
+(function(){
+  var T = {
+    GLS:"Graduated licensing",
+    DEM:"Demerits & penalties",
+    ALC:"Alcohol & drugs",
+    SPD:"Speed limits",
+    SIG:"Lights & signals",
+    ROW:"Right of way",
+    STP:"Buses, crossovers, rail",
+    PRK:"Parking distances",
+    TRN:"Turns, lanes, passing",
+    FOL:"Following & braking",
+    BLT:"Seatbelts & occupants",
+    COL:"Collisions & documents",
+    ADV:"Adverse conditions",
+    SHR:"Sharing the road"
+  };
+
+  var Q = [
+    {t:T.GLS,q:"Your accompanying driver as a G1 must hold a full Class G licence and have at least how many years of driving experience?",o:["1 year","2 years","4 years","5 years"],a:2,e:"Four years. They must also sit in the front passenger seat the entire time."},
+    {t:T.GLS,q:"A G1 driver may not drive between which hours?",o:["10 p.m. and 6 a.m.","Midnight and 5 a.m.","1 a.m. and 6 a.m.","11 p.m. and 5 a.m."],a:1,e:"Midnight to 5 a.m., every night, no exceptions. G2 drivers 19 and under face passenger limits in that same window, but they may still drive."},
+    {t:T.GLS,q:"Which of these roads may a G1 driver NOT drive on unless the accompanying driver is a licensed driving instructor?",o:["Yonge Street","Don Valley Parkway","Lake Shore Boulevard","Bloor Street"],a:1,e:"G1 drivers are barred from 400-series highways and from the QEW, DVP, Gardiner, E.C. Row Expressway in Windsor, and the Conestoga Parkway in Kitchener-Waterloo. A licensed driving instructor as the accompanying driver lifts the restriction."},
+    {t:T.GLS,q:"What blood alcohol concentration is a G1 driver allowed?",o:["Zero","Below 0.02","Below 0.05","Below 0.08"],a:0,e:"Zero. The same zero-tolerance rule applies to every driver aged 21 and under, regardless of licence class, and to all G2 drivers."},
+    {t:T.GLS,q:"Your accompanying driver is 32 years old. Their blood alcohol concentration must be:",o:["Zero","Below 0.05","Below 0.08","No requirement"],a:1,e:"Below 0.05. But if the accompanying driver is 21 or under, they must be at zero like you."},
+    {t:T.GLS,q:"How many passengers may a G1 driver carry?",o:["Only the accompanying driver","One besides the accompanying driver","As many as there are working seatbelts","Three"],a:2,e:"There is no passenger cap for G1 beyond seatbelts. Every occupant must have a working seatbelt and be wearing it."},
+    {t:T.GLS,q:"A G1 licence is valid for how long before you must restart the process?",o:["1 year","2 years","3 years","5 years"],a:3,e:"Five years from the date you pass the knowledge test. You must reach full G within that window or start over."},
+    {t:T.GLS,q:"With an approved beginner driver education course, the minimum time you must hold a G1 before the road test is:",o:["4 months","6 months","8 months","12 months"],a:2,e:"Eight months with an MTO-approved BDE course, otherwise 12 months. The course usually earns an insurance discount too."},
+    {t:T.GLS,q:"Without driver education, how long must you hold your G1 before taking the G1 exit road test?",o:["6 months","8 months","12 months","24 months"],a:2,e:"Twelve months. Passing the exit test gives you a G2."},
+    {t:T.GLS,q:"Where must the accompanying driver be seated?",o:["Anywhere in the vehicle","The front passenger seat","Directly behind the driver","Any front seat"],a:1,e:"Front passenger seat, so they can reach the controls and see what you see."},
+    {t:T.GLS,q:"A G2 driver aged 19, in the first six months of holding G2, may carry how many passengers aged 19 or under between midnight and 5 a.m.?",o:["None","One","Two","Three"],a:1,e:"One. After six months it rises to three. Immediate family members and a fully licensed driver in the front seat are exempt from the count."},
+    {t:T.GLS,q:"A G2 driver aged 19 who has held the licence more than six months may carry how many passengers aged 19 or under between midnight and 5 a.m.?",o:["One","Two","Three","Unlimited"],a:2,e:"Up to three. The restriction disappears entirely once the driver turns 20."},
+    {t:T.GLS,q:"A novice driver is convicted of an offence carrying four or more demerit points. For a FIRST offence the licence is:",o:["Suspended 30 days","Suspended 60 days","Suspended 90 days","Cancelled"],a:0,e:"Escalating sanctions for novice drivers: 30 days first, 90 days second, and on the third you lose the novice licence entirely and start the whole process over, fees included."},
+    {t:T.GLS,q:"A G2 driver may drive on 400-series highways:",o:["Never","Only with an accompanying driver","Only during daylight","Yes, without restriction"],a:3,e:"No highway restrictions at G2. That limit only applies at G1."},
+
+    {t:T.DEM,q:"Demerit points stay on your driving record for how long?",o:["1 year from the conviction","2 years from the offence date","3 years from the offence date","5 years"],a:1,e:"Two years from the date of the offence, then they drop off automatically. The conviction itself stays visible to insurers for about three years."},
+    {t:T.DEM,q:"A novice (G1/G2) driver's licence is suspended for 60 days once they accumulate how many demerit points?",o:["6","9","12","15"],a:1,e:"Nine or more. Compare: a fully licensed driver is suspended at 15."},
+    {t:T.DEM,q:"A fully licensed driver's licence is suspended for 30 days at how many demerit points?",o:["9","12","15","20"],a:2,e:"Fifteen or more. Warning letter at 2 to 8, second letter and possible interview at 9 to 14."},
+    {t:T.DEM,q:"A novice driver receives a first warning letter at how many demerit points?",o:["2 to 5 points","6 to 8 points","9 points","15 points"],a:0,e:"Novice: warning at 2 to 5, second warning at 6 to 8, suspension at 9. The thresholds are half those of a full G driver."},
+    {t:T.DEM,q:"Speeding 16 to 29 km/h over the limit carries how many demerit points?",o:["0","2","3","4"],a:2,e:"Three points. Below 16 km/h over: zero points, fine only. 30 to 49 over: four points. 50 or more over: six points plus a stunt driving charge."},
+    {t:T.DEM,q:"Speeding 30 to 49 km/h over the limit carries how many demerit points?",o:["3","4","5","6"],a:1,e:"Four points. Critically, any single conviction of four or more points triggers an automatic 30-day suspension for a novice driver."},
+    {t:T.DEM,q:"Speeding 1 to 15 km/h over the posted limit carries how many demerit points?",o:["0","1","2","3"],a:0,e:"Zero demerit points, but you still get a fine and the conviction goes on your record for three years."},
+    {t:T.DEM,q:"Failing to stop for a school bus with its red lights flashing carries how many demerit points?",o:["3","4","6","7"],a:2,e:"Six points, plus a $400 to $2,000 fine for a first offence. For a novice driver, six points also means an automatic suspension."},
+    {t:T.DEM,q:"Careless driving carries how many demerit points?",o:["3","4","6","7"],a:2,e:"Six points, a fine of $400 to $2,000, up to six months in jail and up to a two-year licence suspension."},
+    {t:T.DEM,q:"Failing to remain at the scene of a collision carries how many demerit points?",o:["4","5","6","7"],a:3,e:"Seven points, the highest on the Ontario table, tied with failing to stop for police."},
+    {t:T.DEM,q:"Demerit points are added to your record when you are:",o:["Charged by an officer","Convicted of the offence","Issued the ticket","Pulled over"],a:1,e:"On conviction, not on the charge. Paying a ticket is a guilty plea, which is why fighting a ticket keeps the points off until the matter is resolved."},
+    {t:T.DEM,q:"How many demerit points does an impaired driving conviction add?",o:["Zero","6","7","15"],a:0,e:"Zero, because impaired driving is a Criminal Code offence, not a Highway Traffic Act one. It brings a criminal record and an automatic suspension instead."},
+    {t:T.DEM,q:"Not wearing a seatbelt carries how many demerit points?",o:["0","2","3","4"],a:1,e:"Two points, plus a fine. The driver is also charged for any passenger under 16 who is unbelted."},
+
+    {t:T.ALC,q:"The 'warn range' for blood alcohol concentration in Ontario is:",o:["0.02 to 0.05","0.05 to 0.08","0.08 to 0.10","Anything above zero"],a:1,e:"0.05 to 0.08. Above 0.08 you are into criminal territory."},
+    {t:T.ALC,q:"A fully licensed driver caught in the warn range for the FIRST time receives:",o:["A warning only","A 3-day licence suspension","A 7-day suspension","A 90-day suspension"],a:1,e:"Three days for a first occurrence, seven days plus a mandatory education program for a second, thirty days plus a treatment program and ignition interlock for a third."},
+    {t:T.ALC,q:"A fully licensed driver in the warn range for a SECOND time within five years receives:",o:["A 3-day suspension","A 7-day suspension and a mandatory education program","A 30-day suspension","A 90-day suspension"],a:1,e:"Seven days plus education. The third occurrence is 30 days plus a treatment program and an interlock condition."},
+    {t:T.ALC,q:"A driver registers a blood alcohol concentration over 0.08. What is the immediate administrative consequence?",o:["3-day suspension","7-day suspension","90-day suspension and a 7-day vehicle impoundment","A fine only"],a:2,e:"A 90-day administrative licence suspension and the vehicle impounded for seven days, on top of the criminal charge."},
+    {t:T.ALC,q:"A G1 driver is stopped with any measurable alcohol in their system. The immediate roadside consequence for a first occurrence is:",o:["A warning","A 3-day licence suspension and a $250 penalty","A 7-day suspension","Licence cancellation"],a:1,e:"Three-day roadside suspension plus a $250 administrative penalty ($350 second, $450 third). You will not be allowed to drive home. Escalating sanctions apply on top."},
+    {t:T.ALC,q:"Ontario's zero-tolerance rule for cannabis and alcohol applies to:",o:["Novice drivers only","Drivers 21 and under only","Novice drivers, all drivers 21 and under, and commercial drivers","Everyone"],a:2,e:"All three groups. Zero means zero, and it does not matter whether the cannabis was legally obtained."},
+    {t:T.ALC,q:"Which of the following is true about coffee, food or a cold shower after drinking?",o:["Coffee speeds up sobering","Food removes alcohol from blood","Only time removes alcohol from the bloodstream","A cold shower lowers BAC"],a:2,e:"Only time. The liver metabolises alcohol at a roughly fixed rate and nothing accelerates it."},
+    {t:T.ALC,q:"Refusing a police demand for a roadside breath test results in:",o:["No penalty","A warning","The same or worse consequences as failing it","A small fine"],a:2,e:"Refusal is itself a criminal offence and carries 7 demerit points on the Highway Traffic Act side plus the criminal consequences. Refusing gains you nothing."},
+
+    {t:T.SPD,q:"Unless otherwise posted, the speed limit inside a city, town or village is:",o:["40 km/h","50 km/h","60 km/h","80 km/h"],a:1,e:"50 km/h in built-up areas by default. Outside them the default is 80 km/h."},
+    {t:T.SPD,q:"Unless otherwise posted, the speed limit outside a built-up area is:",o:["60 km/h","70 km/h","80 km/h","90 km/h"],a:2,e:"80 km/h. Watch for the word 'unless posted' in test questions."},
+    {t:T.SPD,q:"In a Community Safety Zone, fines for moving violations are:",o:["The same","Increased by 50 per cent","Doubled","Tripled"],a:2,e:"Doubled, at all times the zone is in effect. The same doubling applies in construction zones when workers are present."},
+    {t:T.SPD,q:"On a road with a posted limit of 80 km/h or higher, stunt driving begins at how many km/h over?",o:["30 km/h over","40 km/h over","50 km/h over","60 km/h over"],a:2,e:"50 km/h or more over. On roads posted under 80 km/h the threshold is only 40 km/h over."},
+    {t:T.SPD,q:"On a road with a posted limit under 80 km/h, stunt driving begins at how many km/h over?",o:["20 km/h over","30 km/h over","40 km/h over","50 km/h over"],a:2,e:"40 km/h over. So 90 km/h in a 50 zone is already stunt driving."},
+    {t:T.SPD,q:"A stunt driving charge brings which immediate roadside consequence?",o:["A fine only","30-day licence suspension and 14-day vehicle impoundment","7-day suspension","Nothing until convicted"],a:1,e:"Immediate 30-day roadside licence suspension and 14-day vehicle impoundment, before you ever see a courtroom, plus 6 demerit points on conviction and fines up to $10,000."},
+    {t:T.SPD,q:"The maximum speed limit on a 400-series highway, unless otherwise posted, is:",o:["90 km/h","100 km/h","110 km/h","120 km/h"],a:1,e:"100 km/h by default, though some sections are posted at 110 km/h."},
+    {t:T.SPD,q:"Driving unreasonably slowly is:",o:["Always legal","An offence if you block or impede normal traffic","Only an offence on highways","Encouraged for new drivers"],a:1,e:"You can be charged for impeding traffic. If you must drive slower than the flow, keep right and use your hazard lights where appropriate."},
+
+    {t:T.SIG,q:"A flashing green traffic light means:",o:["Proceed with caution","You have an advance green: you may turn left, go straight or turn right","Yield to oncoming traffic","The light is broken"],a:1,e:"Flashing green is an advance green. Oncoming traffic is facing a red, so your left turn is protected. This is the single most-missed light question in Ontario."},
+    {t:T.SIG,q:"A flashing red traffic light means:",o:["Proceed with caution","Yield","Come to a complete stop, then proceed when safe","The light is broken, ignore it"],a:2,e:"Treat it exactly like a stop sign. Full stop, yield, then go."},
+    {t:T.SIG,q:"A flashing amber (yellow) traffic light means:",o:["Stop","Slow down and proceed with caution","Stop if you can do so safely","Yield to pedestrians only"],a:1,e:"Slow down, proceed carefully. Contrast with a solid amber, which means stop if you can do so safely."},
+    {t:T.SIG,q:"A solid amber light means:",o:["Speed up to clear the intersection","Stop if you can do so safely","Stop no matter what","Proceed with caution"],a:1,e:"Stop if you can do so safely. If you are already so close that stopping would be dangerous, continue through carefully."},
+    {t:T.SIG,q:"You want to turn right on a red light. You must:",o:["Slow down and turn","Come to a complete stop, yield to pedestrians and traffic, then turn if no sign prohibits it","Turn only when a green arrow appears","Never turn right on red in Ontario"],a:1,e:"Complete stop first, then yield to everything, then turn, unless a sign says no right turn on red."},
+    {t:T.SIG,q:"A left turn on a red light is legal in Ontario:",o:["Never","From a one-way road onto a one-way road, after a complete stop","From any road onto a one-way road","Only after 9 p.m."],a:1,e:"One-way onto one-way only, after a full stop and yielding. Any other left turn on red is illegal."},
+    {t:T.SIG,q:"You approach an intersection where the traffic lights are completely out. What do you do?",o:["Proceed as if you have the green","Treat it as a four-way stop","Yield to the left","Turn around"],a:1,e:"Treat it as an all-way stop: stop, then first to arrive goes first, ties go to the driver on the right."},
+    {t:T.SIG,q:"A green arrow pointing left, shown with a red light, means:",o:["You may turn left only, and the turn is protected","You may go straight","Yield before turning","Wait for the green ball"],a:0,e:"A green arrow is a fully protected movement in that direction. Conflicting traffic is being held."},
+    {t:T.SIG,q:"A traffic signal showing a white vertical bar means:",o:["All traffic may go","Only buses and streetcars may proceed","Pedestrians only","Emergency vehicles only"],a:1,e:"That is a transit priority signal. Everyone else waits."},
+    {t:T.SIG,q:"Overhead yellow lights are flashing at a pedestrian crossover. You must:",o:["Slow down and pass carefully","Yield and wait until the pedestrian has completely crossed the road","Stop only if the pedestrian is in your lane","Sound your horn"],a:1,e:"Completely across, all the way to the sidewalk, before any part of your vehicle moves. Cyclists must yield too."},
+
+    {t:T.ROW,q:"Two vehicles arrive at a four-way stop at exactly the same time. Who goes first?",o:["The vehicle on the left","The vehicle on the right","The larger vehicle","The vehicle going straight"],a:1,e:"The vehicle on the right. If you arrive first, you go first, regardless of position."},
+    {t:T.ROW,q:"You reach an uncontrolled intersection (no signs, no lights) at the same time as a car on your right. You should:",o:["Proceed, you have priority","Yield to the vehicle on your right","Sound your horn and proceed","Yield only if it is larger"],a:1,e:"Yield to the right. Uncontrolled intersections use the same tiebreaker as an all-way stop."},
+    {t:T.ROW,q:"You are turning left at a green light. Oncoming traffic is approaching. You must:",o:["Turn quickly before they arrive","Yield to oncoming traffic and to pedestrians crossing","Proceed, the green protects you","Yield only to pedestrians"],a:1,e:"A green ball is not a protected turn. Yield to oncoming vehicles and to pedestrians in the crosswalk you are turning into."},
+    {t:T.ROW,q:"You are pulling out of a private driveway onto a road. You must yield to:",o:["Traffic only","Pedestrians only","All traffic and all pedestrians on the sidewalk and road","Nobody, you have right of way"],a:2,e:"Everything. Traffic on the road and pedestrians on the sidewalk both have priority over you."},
+    {t:T.ROW,q:"When entering a roundabout you must yield to:",o:["Traffic already in the roundabout, approaching from your left","Traffic approaching from your right","Nobody","Only large vehicles"],a:0,e:"Traffic circulates counter-clockwise, so vehicles already inside come at you from the left. Yield to them, then enter when there is a gap."},
+    {t:T.ROW,q:"At a stop sign with no stop line and no crosswalk, where do you stop?",o:["Anywhere near the sign","At the edge of the intersecting roadway, before entering it","In the middle of the intersection","Ten metres before the sign"],a:1,e:"Stop at the stop line if there is one; if not, at the crosswalk; if neither, at the edge of the intersecting road."},
+    {t:T.ROW,q:"An emergency vehicle approaches with lights and siren on. You should:",o:["Speed up to get out of the way","Pull as far to the right as safely possible and stop","Stop immediately in your lane","Continue at the same speed"],a:1,e:"Move right and stop until it passes. Never stop in an intersection; clear it first, then pull over."},
+    {t:T.ROW,q:"You approach a stopped emergency vehicle or tow truck with flashing lights on the shoulder. You must:",o:["Maintain your speed","Slow down, and if the road has two or more lanes in your direction, move over one lane if it is safe","Stop completely","Sound your horn"],a:1,e:"This is the Move Over law. First offence: a $400 to $2,000 fine and three demerit points."},
+    {t:T.ROW,q:"The light ahead is green but traffic is backed up through the intersection. You should:",o:["Enter and wait","Stay back and do not enter until you can clear the intersection","Sound your horn","Turn right instead"],a:1,e:"Never block an intersection. Entering when you cannot clear it is an offence and it gridlocks cross traffic."},
+    {t:T.ROW,q:"A pedestrian using a white cane or a guide dog is crossing ahead. You must:",o:["Sound your horn","Slow and pass carefully","Stop and yield the right of way","Proceed if they are not in your lane"],a:2,e:"Always stop and yield. This is an absolute rule, not a courtesy."},
+
+    {t:T.STP,q:"You approach a stopped school bus from behind, red lights flashing. You must stop at least:",o:["5 metres away","10 metres away","20 metres away","30 metres away"],a:2,e:"Twenty metres behind the bus, and stay stopped until the lights stop flashing or the bus moves."},
+    {t:T.STP,q:"A school bus with red lights flashing is stopped on the opposite side of an undivided road. You must:",o:["Continue, you are in the other direction","Slow down","Stop","Stop only if children are visible"],a:2,e:"On an undivided road, traffic in BOTH directions must stop. Painted lines are not a median."},
+    {t:T.STP,q:"A school bus with red lights flashing is on the other side of a road divided by a raised concrete median. You must:",o:["Stop","Not stop; only vehicles behind the bus must stop","Slow to 20 km/h","Stop only during school hours"],a:1,e:"A physical median (raised, lowered, earth or paved barrier you cannot cross) exempts opposing traffic. Only vehicles behind the bus stop."},
+    {t:T.STP,q:"A school bus ahead activates its AMBER (yellow) flashing lights. You must:",o:["Stop immediately","Prepare to stop; you are not required to stop yet","Pass quickly before the red lights come on","Sound your horn"],a:1,e:"Amber is the warning. Slow down and prepare. Never try to beat the reds."},
+    {t:T.STP,q:"The penalty for a FIRST conviction of failing to stop for a school bus is:",o:["$100 to $500 and 3 points","$400 to $2,000 and 6 demerit points","$1,000 to $4,000 and 6 points","A warning"],a:1,e:"$400 to $2,000 plus six demerit points. A second conviction within five years is $1,000 to $4,000, six points, and up to six months in jail."},
+    {t:T.STP,q:"At a pedestrian crossover, you may proceed:",o:["As soon as the pedestrian passes your lane","Once the pedestrian has completely crossed the road","When the flashing lights stop","After three seconds"],a:1,e:"Completely across and onto the sidewalk. Same rule at school crossings with a crossing guard: wait until the guard has also cleared the roadway."},
+    {t:T.STP,q:"You must not pass any vehicle within what distance of a pedestrian crossover?",o:["10 metres","20 metres","30 metres","60 metres"],a:2,e:"Thirty metres. A vehicle stopped ahead of you at a crossover may be hiding a pedestrian."},
+    {t:T.STP,q:"A school crossing guard is displaying a stop sign. You must remain stopped until:",o:["The children reach the far curb","The guard and all people have completely cleared the roadway","The guard waves you on","The crosswalk is half clear"],a:1,e:"Everyone, including the guard, must be off the road. Failing to stop properly here brings a substantial fine and three demerit points, doubled in a community safety zone."},
+    {t:T.STP,q:"A train is approaching a railway crossing. You must stop at least:",o:["3 metres from the nearest rail","5 metres from the nearest rail or gate","10 metres from the nearest rail","15 metres from the nearest rail"],a:1,e:"Five metres from the nearest rail or gate. Do not cross until you are certain all trains have passed and any gate has fully risen."},
+    {t:T.STP,q:"The railway gate is being lowered. You should:",o:["Drive through quickly","Drive around it","Wait; never drive around, under or through a gate being lowered or raised","Reverse across the tracks"],a:2,e:"Wait. Driving around a gate is illegal and it is how people die at crossings."},
+    {t:T.STP,q:"Your vehicle stalls on railway tracks and a train is coming. You should:",o:["Try to restart the engine","Get everyone out and away from the vehicle immediately, then contact authorities","Stay inside and brace","Push the car yourself"],a:1,e:"Everyone out, move well away from the tracks and toward the direction the train is coming from, then call for help. The car is replaceable."},
+    {t:T.STP,q:"School buses at railway crossings:",o:["Are exempt from stopping","Must stop at all crossings, without using their red lights","Use their red lights when stopping at crossings","Only stop when a train is visible"],a:1,e:"All school buses stop at all railway crossings, and the overhead red lights are NOT used for those stops. Do not assume the bus is loading children."},
+
+    {t:T.PRK,q:"You may not park within what distance of a fire hydrant?",o:["1 metre","3 metres","5 metres","9 metres"],a:1,e:"Three metres, roughly one car length, on either side of the hydrant."},
+    {t:T.PRK,q:"You may not park within what distance of an intersection with no traffic lights?",o:["3 metres","6 metres","9 metres","15 metres"],a:2,e:"Nine metres. If the intersection is controlled by traffic lights, it becomes 15 metres."},
+    {t:T.PRK,q:"You may not park within what distance of an intersection controlled by traffic lights?",o:["9 metres","12 metres","15 metres","20 metres"],a:2,e:"Fifteen metres. Nine metres is the figure for an intersection without lights."},
+    {t:T.PRK,q:"You may not park within what distance of the nearest rail of a level railway crossing?",o:["5 metres","9 metres","15 metres","30 metres"],a:2,e:"Fifteen metres for PARKING. Five metres is the distance you STOP at when a train is coming. The test likes to swap these."},
+    {t:T.PRK,q:"You may not park on or within what distance of a bridge?",o:["15 metres","30 metres","60 metres","100 metres"],a:3,e:"One hundred metres, and never on the bridge itself or in a tunnel or underpass."},
+    {t:T.PRK,q:"You may not park within what distance of a public entrance to a hotel, theatre or public hall while it is open to the public?",o:["3 metres","6 metres","9 metres","12 metres"],a:1,e:"Six metres, so that crowds can exit and emergency crews can reach the doors."},
+    {t:T.PRK,q:"You may not park on a curve or hill unless you have a clear view for at least:",o:["50 metres","75 metres","125 metres","150 metres"],a:2,e:"125 metres in both directions. Otherwise oncoming drivers cannot see you in time."},
+    {t:T.PRK,q:"You are parking downhill next to a curb. Which way do you turn your front wheels?",o:["Toward the curb","Away from the curb","Straight ahead","It does not matter"],a:0,e:"Downhill: wheels toward the curb, so the car rolls into it. Uphill with a curb: wheels away from the curb, so it rolls back onto it. Say it as 'down-toward, up-away.'"},
+    {t:T.PRK,q:"You are parking uphill next to a curb. Which way do you turn your front wheels?",o:["Toward the curb","Away from the curb","Straight ahead","Toward traffic"],a:1,e:"Away from the curb, so that if the car rolls back the rear of the front tyre catches the curb."},
+    {t:T.PRK,q:"You are parking on a hill with NO curb. Which way do you turn your wheels?",o:["Toward the centre of the road","Toward the shoulder or edge of the road","Straight ahead","Either way"],a:1,e:"Always toward the edge of the road, uphill or downhill, so a runaway vehicle leaves the travelled lane rather than entering it."},
+    {t:T.PRK,q:"The 'Dutch reach' means opening the driver's door:",o:["With your left hand","With your right hand, which forces a shoulder check","Only after the engine is off","Halfway first"],a:1,e:"Reaching across with the far hand rotates your torso and puts approaching cyclists in your field of view. Dooring a cyclist is an offence."},
+    {t:T.PRK,q:"Which of these is legal?",o:["Parking beside a parked car (double parking)","Parking across a driveway","Parking on the shoulder of a road when you must stop","Parking in a crosswalk"],a:2,e:"If you must stop, pull off onto the shoulder. Never stop or park on the travelled part of a road."},
+
+    {t:T.TRN,q:"Turning left from a two-way road onto another two-way road, you should:",o:["Start from any lane and finish in any lane","Start from the lane nearest the centre line and finish in the lane just to the right of the centre line","Start from the right lane","Cut the corner to save time"],a:1,e:"Enter the turn from the lane closest to the centre line, and leave it in the lane immediately right of the centre line of the new road."},
+    {t:T.TRN,q:"Turning right, you should:",o:["Swing wide left first","Approach in the right-hand lane, close to the curb, and finish in the right-hand lane","Approach from the centre lane","Use the shoulder"],a:1,e:"Keep right throughout. Swinging left first invites a cyclist or car up your right side."},
+    {t:T.TRN,q:"The hand signal for a LEFT turn is:",o:["Left arm straight out","Left arm out and bent up at the elbow","Left arm out and pointed down","Right arm out the window"],a:0,e:"Straight out for left, up at the elbow for right, down for stopping or slowing. All three are made with the left arm."},
+    {t:T.TRN,q:"The hand signal for a RIGHT turn is:",o:["Left arm straight out","Left arm out, bent upward at the elbow","Left arm out and pointed down","A raised fist"],a:1,e:"Up at the elbow, forming an L. Arm down means stopping or slowing."},
+    {t:T.TRN,q:"The hand signal for stopping or slowing down is:",o:["Left arm straight out","Left arm bent up","Left arm out and pointed down","Waving"],a:2,e:"Arm out and down, palm back."},
+    {t:T.TRN,q:"While passing another vehicle, you may:",o:["Exceed the speed limit briefly","Never exceed the speed limit","Exceed it by up to 10 km/h","Exceed it only on a highway"],a:1,e:"The limit is a limit. Passing is not an exemption. If you cannot pass within the limit, do not pass."},
+    {t:T.TRN,q:"After passing a vehicle, you may return to your lane when:",o:["You are clear of its front bumper","You can see the vehicle you passed in your rear-view mirror","You have counted three seconds","Immediately"],a:1,e:"Seeing the whole front of that vehicle in your interior mirror means you have enough room to come back in without cutting them off."},
+    {t:T.TRN,q:"A solid yellow line on your side of the centre line means:",o:["You may pass","You may not pass","Passing is allowed at night","Passing is allowed if no traffic is coming"],a:1,e:"Solid on your side, do not pass. A broken line on your side permits passing when it is safe."},
+    {t:T.TRN,q:"A centre lane marked with a solid yellow line outside and a broken yellow line inside on both sides is:",o:["A passing lane","A two-way left-turn lane, used only for left turns by traffic in both directions","A high-occupancy vehicle lane","A bus lane"],a:1,e:"You may enter it only to make a left turn, and you may not travel along it."},
+    {t:T.TRN,q:"You are reversing. Which is correct?",o:["You may reverse on a highway if traffic is light","You may reverse into an intersection to get back on route","Never reverse on a highway or into an intersection; drive on and turn around","Reversing is fine if you use your mirrors"],a:2,e:"If you miss your exit, keep going and turn around safely. Reversing on a highway or into an intersection is illegal and one of the most dangerous manoeuvres there is."},
+    {t:T.TRN,q:"Passing on the right is:",o:["Always illegal","Allowed when the road has two or more lanes in your direction, or the vehicle ahead is turning left, but never by leaving the paved road","Always allowed","Allowed only on a highway"],a:1,e:"You can pass on the right in those situations only. Driving onto the shoulder or off the pavement to pass is illegal."},
+    {t:T.TRN,q:"To use a High Occupancy Vehicle (HOV) lane on a 400-series highway you must:",o:["Have any number of passengers","Meet the posted minimum number of occupants and enter or exit only at designated openings","Be driving a truck","Pay a toll"],a:1,e:"Crossing the solid lines to enter or leave the HOV lane is an offence."},
+    {t:T.TRN,q:"Before changing lanes you should:",o:["Signal and move","Check mirrors, signal, then shoulder check the blind spot before moving","Shoulder check only","Rely on your blind spot monitor"],a:1,e:"Mirror, signal, blind-spot check, then move. Mirrors do not cover the blind spot and the road test fails you for skipping the shoulder check."},
+
+    {t:T.FOL,q:"In good weather, the minimum safe following distance behind the vehicle ahead is:",o:["One second","Two seconds","Four seconds","One car length per 10 km/h"],a:1,e:"Two seconds: pick a fixed object, count when the car ahead passes it, and you should not reach it before two seconds elapse. Add more in rain, snow, at night, or behind large vehicles and motorcycles."},
+    {t:T.FOL,q:"Total stopping distance is made up of:",o:["Braking distance only","Reaction distance only","Perception distance, reaction distance and braking distance","Speed multiplied by weight"],a:2,e:"You must see the hazard, decide and move your foot, and then the brakes must do their work. All three grow with speed."},
+    {t:T.FOL,q:"You are being tailgated. The safest response is:",o:["Brake sharply to warn them","Speed up","Slow down gradually and increase your own following distance so they can pass","Flash your brake lights repeatedly"],a:2,e:"Brake-checking a tailgater turns their mistake into your collision. Give yourself more room in front and let them by."},
+    {t:T.FOL,q:"Your rear wheels begin to skid. You should:",o:["Brake hard","Ease off the accelerator, look where you want to go, and steer there","Steer the opposite way","Pull the parking brake"],a:1,e:"Eyes and hands go where you want the car to end up. Braking hard during a skid removes what little grip you have left."},
+    {t:T.FOL,q:"You start to hydroplane on standing water. You should:",o:["Brake firmly","Ease off the gas, keep the steering straight, and do not brake suddenly","Accelerate through it","Turn sharply"],a:1,e:"The tyres are riding on water, so brakes and steering do almost nothing. Let speed bleed off until the tread bites again."},
+    {t:T.FOL,q:"Your vehicle has anti-lock brakes (ABS). In an emergency stop you should:",o:["Pump the brakes","Apply firm, steady pressure and steer around the hazard","Brake gently","Use the parking brake"],a:1,e:"ABS pumps for you. The pedal will buzz and shudder; keep pressing and keep steering."},
+    {t:T.FOL,q:"When should you increase your following distance beyond two seconds?",o:["Never","In rain, snow or fog, at night, behind motorcycles or large vehicles, and when being tailgated","Only on highways","Only when towing"],a:1,e:"All of them. Behind a large truck you also cannot see the road ahead of it, which is its own reason to hang back."},
+    {t:T.FOL,q:"A blind spot is best checked by:",o:["The interior mirror","The side mirror","Turning your head and looking over your shoulder","A wide-angle mirror"],a:2,e:"Shoulder check. No mirror configuration removes the need for it."},
+
+    {t:T.BLT,q:"The driver is legally responsible for ensuring seatbelts are worn by passengers under what age?",o:["12","14","16","18"],a:2,e:"Under 16. Passengers 16 and over are charged themselves."},
+    {t:T.BLT,q:"An infant must remain in a rear-facing car seat until they weigh at least:",o:["9 kg (20 lb)","13 kg (30 lb)","18 kg (40 lb)","23 kg (50 lb)"],a:0,e:"Nine kilograms. Then forward-facing from 9 to 18 kg, then a booster from 18 to 36 kg."},
+    {t:T.BLT,q:"A child may stop using a booster seat when they reach:",o:["Age 8, OR 36 kg, OR 145 cm tall, whichever comes first","Age 10 only","36 kg only","145 cm only"],a:0,e:"Whichever of the three arrives first. Below that, the adult belt sits across the abdomen and neck instead of the hips and chest."},
+    {t:T.BLT,q:"How many people may travel in a vehicle driven by a novice driver?",o:["Four","As many as fit","No more than the number of working seatbelts","Six"],a:2,e:"One working seatbelt per person, and everyone must wear it."},
+    {t:T.BLT,q:"Carrying a passenger in the open box of a pickup truck is:",o:["Legal on side roads","Legal if they are seated","Illegal","Legal below 40 km/h"],a:2,e:"Illegal. Everyone rides in a seat, belted."},
+
+    {t:T.COL,q:"You must report a collision to police if the total damage appears to exceed:",o:["$500","$1,000","$2,000","$5,000"],a:2,e:"$2,000, or if anyone is injured, or if a criminal offence is suspected. Report to the nearest Collision Reporting Centre, generally within 24 hours."},
+    {t:T.COL,q:"Which documents must you carry whenever you drive?",o:["Driver's licence only","Driver's licence and insurance card","Driver's licence, vehicle permit (ownership) and insurance card","Driver's licence and vehicle permit"],a:2,e:"All three. A photocopy of the vehicle permit is acceptable; the licence and insurance card must be originals."},
+    {t:T.COL,q:"Driving without valid insurance in Ontario carries a first-offence fine of at least:",o:["$500","$1,000","$5,000","$10,000"],a:2,e:"A minimum of $5,000 (up to $25,000), plus possible vehicle impoundment and licence suspension. Insurance is not optional."},
+    {t:T.COL,q:"You strike an unattended parked car and the owner is nowhere to be found. You must:",o:["Drive away if the damage is minor","Leave your name, address, licence and insurance information in a visible place, and report as required","Wait one hour then leave","Leave a note with only your phone number"],a:1,e:"Leaving the scene without doing so is 'fail to remain', worth seven demerit points and a criminal charge."},
+    {t:T.COL,q:"When buying a used vehicle privately in Ontario, the seller must give you:",o:["A safety certificate","A Used Vehicle Information Package (UVIP)","An emissions test","Nothing"],a:1,e:"The UVIP shows the registration history, lien information and fair market value. The buyer is responsible for the safety standards certificate."},
+    {t:T.COL,q:"At a collision scene where someone is injured, your first priority is to:",o:["Move the vehicles off the road","Call your insurer","Call for medical help and do not move injured people unless there is immediate danger","Exchange information"],a:2,e:"Help first, paperwork second. Moving an injured person can worsen a spinal injury unless fire or traffic makes staying more dangerous."},
+
+    {t:T.ADV,q:"Headlights must be turned on:",o:["Only after dark","From half an hour before sunset until half an hour after sunrise","Only between 9 p.m. and 6 a.m.","Only in rain"],a:1,e:"Half an hour before sunset to half an hour after sunrise, and any time you cannot clearly see people or vehicles 150 metres away."},
+    {t:T.ADV,q:"You cannot clearly see people or vehicles at what distance? Then your headlights must be on.",o:["60 metres","100 metres","150 metres","200 metres"],a:2,e:"150 metres. That figure also caps your high beams when meeting oncoming traffic."},
+    {t:T.ADV,q:"You must switch from high beams to low beams when an oncoming vehicle is within:",o:["30 metres","60 metres","150 metres","300 metres"],a:2,e:"150 metres for oncoming vehicles. When following another vehicle, it is 60 metres."},
+    {t:T.ADV,q:"You must use low beams when following another vehicle within:",o:["30 metres","60 metres","150 metres","200 metres"],a:1,e:"Sixty metres, so your high beams do not blind them through their mirrors."},
+    {t:T.ADV,q:"In fog, you should use:",o:["High beams","Low beams","Hazard lights while driving","Parking lights only"],a:1,e:"High beams reflect off the water droplets and blind you. Low beams and reduced speed."},
+    {t:T.ADV,q:"You are caught in a whiteout. The safest action is:",o:["Speed up to get through it","Stop in the driving lane","Slow down, pull completely off the road, turn on your hazard lights","Follow the tail lights ahead closely"],a:2,e:"Get right off the travelled portion, hazards on. Stopping in a lane invites a rear-end collision, and following tail lights leads you into whatever they hit."},
+    {t:T.ADV,q:"On an icy road you should:",o:["Brake and steer normally","Make all inputs gentle and gradual, and leave far more following distance","Use high beams","Accelerate through corners"],a:1,e:"Every input is gentler and earlier. Bridges and overpasses freeze first because cold air passes underneath."},
+    {t:T.ADV,q:"Winter tyres provide better grip than all-season tyres once the temperature drops below about:",o:["0 degrees C","7 degrees C","minus 10 degrees C","15 degrees C"],a:1,e:"Around 7 degrees C, all-season rubber begins to harden. Ontario insurers must offer a discount for winter tyres."},
+
+    {t:T.SHR,q:"When passing a cyclist, you must leave a minimum distance of:",o:["Half a metre","1 metre","2 metres","3 metres"],a:1,e:"One metre where practicable. You may cross the centre line to do it, if it is safe."},
+    {t:T.SHR,q:"A streetcar has stopped to let passengers off and there is no safety island. You must:",o:["Pass slowly on the left","Stop at least 2 metres behind its rearmost door and wait","Sound your horn and proceed","Pass on the right at 20 km/h"],a:1,e:"Stop two metres behind the rear doors until the passengers have reached the curb. When you may proceed, you pass on the right."},
+    {t:T.SHR,q:"Large trucks are dangerous to follow closely mainly because:",o:["They are slow","They have very large blind spots and block your view of the road ahead","They brake faster than cars","Their tyres are loud"],a:1,e:"If you cannot see the driver's mirrors, they cannot see you. They also need far more room to stop."},
+    {t:T.SHR,q:"A large truck ahead of you signals a right turn but swings left first. You should:",o:["Pass on the right","Stay back; it needs the extra room to complete the turn","Sound your horn","Pass on the left"],a:1,e:"Squeezing up the right side puts you exactly where the trailer sweeps. Wait."},
+    {t:T.SHR,q:"A bicycle lane is marked with a solid white line. You may:",o:["Drive in it to pass slow traffic","Park in it briefly","Not drive or park in it; enter only where the line becomes dashed, to turn right","Use it as a right-turn lane at any point"],a:2,e:"Cross only at the dashed section approaching your turn, after yielding to cyclists."},
+    {t:T.SHR,q:"When sharing the road with a motorcycle, you should:",o:["Share a lane with it","Give it a full lane and increase your following distance","Pass it closely to save time","Follow closer since it stops slower"],a:1,e:"Motorcycles are entitled to the full lane, they stop quickly, and they are easy to lose in a blind spot."},
+    {t:T.SHR,q:"You are about to open your door into a bike lane. You must:",o:["Open quickly","Check mirrors and shoulder check for cyclists before opening","Open the door slightly first","Nothing, cyclists must avoid doors"],a:1,e:"Dooring is an offence carrying a fine and demerit points, and the liability is on the person opening the door."},
+    {t:T.SHR,q:"A pedestrian is crossing at an intersection with no traffic lights or crossover markings. You should:",o:["Proceed, they have no right of way","Yield to the pedestrian","Sound your horn","Speed up to clear the intersection"],a:1,e:"Pedestrians have the right of way at intersections whether the crosswalk is painted or not."}
+  ];
+
+  document.getElementById("bankcount").textContent = Q.length;
+
+  var MASTERY = 2;               // correct answers in a row before a card retires
+  var PASS_MARK = 16, EXAM_LEN = 20;
+  var STORE_KEY = "g1rules_progress_v1";
+  var app = document.getElementById("app");
+  var state = {};
+  var prog = {};                 // id -> {s:streak, m:mastered, x:everMissed, a:attempts, w:misses}
+  var canPersist = false;
+  try { canPersist = !!(window.storage && typeof window.storage.get === "function" && typeof window.storage.set === "function"); }
+  catch(e){ canPersist = false; }
+  // opened as a plain file (outside claude.ai): fall back to localStorage
+  if(!canPersist){
+    try{
+      localStorage.setItem("__g1probe","1"); localStorage.removeItem("__g1probe");
+      window.storage = {
+        get: function(k){ var v = localStorage.getItem(k); return Promise.resolve(v == null ? null : {value:v}); },
+        set: function(k,v){ localStorage.setItem(k, v); return Promise.resolve(); }
+      };
+      canPersist = true;
+    }catch(e){ /* storage blocked -> session-only, same as before */ }
+  }
+
+  function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+  function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+  // ---------------- persistence ----------------
+  async function loadProg(){
+    if(!canPersist) return;
+    try{
+      var r = await window.storage.get(STORE_KEY);
+      if(r && r.value){ var p = JSON.parse(r.value); if(p && typeof p === "object") prog = p; }
+    }catch(e){ /* missing key or parse issue -> start fresh */ }
+  }
+  function saveProg(){
+    if(!canPersist) return;
+    try{ window.storage.set(STORE_KEY, JSON.stringify(prog)); }catch(e){}
+  }
+
+  // progress can travel between devices as a link: <hosted url>#p=<base64 prog>
+  var SHARE_BASE = "https://takatoshilee.github.io/g1-practice/";
+  function mergeEntry(a, b){
+    if(!a) return b;
+    if(!b) return a;
+    var aa = a.a || 0, ba = b.a || 0;
+    if(ba > aa) return b;
+    if(aa > ba) return a;
+    return (b.m && !a.m) ? b : a;
+  }
+  function importFromHash(){
+    var m = /[#&]p=([^&]+)/.exec(location.hash || "");
+    if(!m) return Promise.resolve(0);
+    var inc = null;
+    try{ inc = JSON.parse(atob(m[1])); }catch(e){}
+    try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+    if(!inc || typeof inc !== "object") return Promise.resolve(0);
+    var n = 0;
+    for(var k in inc){
+      if(!inc.hasOwnProperty(k)) continue;
+      var w = mergeEntry(prog[k], inc[k]);
+      if(w !== prog[k]){ prog[k] = w; n++; }
+    }
+    if(n) saveProg();
+    return Promise.resolve(n);
+  }
+  function pget(id){ return prog[id] || {s:0,m:false,x:false,a:0,w:0}; }
+  function masteredCount(){ var n=0; for(var i=0;i<Q.length;i++){ if(prog[i] && prog[i].m) n++; } return n; }
+  function pendingCount(){ var n=0; for(var i=0;i<Q.length;i++){ if(!(prog[i] && prog[i].m)) n++; } return n; }
+  function missedPending(){ var n=0; for(var i=0;i<Q.length;i++){ var p=prog[i]; if(p && p.x && !p.m) n++; } return n; }
+
+  function recordAnswer(id, correct){
+    var p = pget(id); var wasMastered = p.m;
+    p.a += 1;
+    if(correct){ p.s += 1; if(p.s >= MASTERY) p.m = true; }
+    else { p.s = 0; p.m = false; p.x = true; p.w += 1; }
+    prog[id] = p; saveProg();
+    return { nowMastered: (p.m && !wasMastered), streak:p.s, mastered:p.m, everMissed:p.x };
+  }
+
+  // ---------------- shared pieces ----------------
+  function pipsHTML(streak){
+    var s = '<div class="pips">';
+    for(var k=0;k<MASTERY;k++){ s += '<span class="pip'+(k<streak?' on':'')+'"></span>'; }
+    s += '</div>';
+    return s;
+  }
+  function guidance(streak, everMissed, mastered){
+    if(mastered) return "Locked in.";
+    if(streak === 0 && everMissed) return "You have missed this before. Get it right "+MASTERY+" times in a row and it retires.";
+    if(streak === 0) return "New card. "+MASTERY+" correct in a row and it retires.";
+    return (MASTERY - streak) + " more correct locks this in.";
+  }
+  function boardBody(q){
+    var h = '<span class="tag">'+esc(q.t)+'</span>';
+    h += '<div class="qtext">'+esc(q.q)+'</div>';
+    return h;
+  }
+  function optsHTML(q){
+    var h = "";
+    q.o.forEach(function(o,i){ h += '<button class="opt" data-i="'+i+'"><span class="key">'+(i+1)+'</span><span>'+esc(o)+'</span></button>'; });
+    return h;
+  }
+
+  // ---------------- menu ----------------
+  function menu(){
+    state = {};
+    var topics = Object.keys(T).map(function(k){return T[k];});
+    var m = masteredCount(), tot = Q.length, miss = missedPending();
+    var pct = Math.round(m/tot*100);
+
+    var h = '<div class="board">';
+    h += '<span class="tag">Choose a mode</span>';
+
+    // overall mastery meter
+    h += '<div style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px;color:var(--slate)"><span><b style="color:var(--asphalt)">'+m+' of '+tot+'</b> locked in</span><span>'+(miss>0? (miss+' still need work') : (m===0? 'nothing started yet' : 'looking good'))+'</span></div><div class="meter" style="background:#E2DFD2"><div class="mfill" style="width:'+pct+'%"></div></div></div>';
+
+    h += '<div class="modes">';
+    h += '<button class="mode hot" data-m="review"><h3>Smart Review</h3><p>Answer with the rule shown each time. Anything you miss comes back on its own, again and again, and only retires after you get it right '+MASTERY+' times in a row. Miss it later and it returns. This is the one that fixes forgetting.</p><span class="badge">'+(miss>0 ? ('&#9654; RESUMES &middot; '+miss+' NEED WORK') : (pendingCount()>0 ? ('&#9654; '+pendingCount()+' CARDS TO LOCK IN') : 'ALL CARDS LOCKED IN &middot; TAP TO RECHECK'))+'</span></button>';
+    h += '<button class="mode" data-m="exam"><h3>Exam simulation</h3><p>Twenty random questions, no feedback until the end, scored against the real pass mark. Misses here feed Smart Review.</p><span class="badge">20 QUESTIONS &middot; 16 TO PASS</span></button>';
+    h += '<button class="mode" data-m="topic"><h3>Single topic</h3><p>Isolate one area. Immediate feedback, and it counts toward locking those cards in.</p><span class="badge">14 TOPICS</span></button>';
+    h += '<button class="mode danger-mode" data-m="reset"><h3>Reset progress</h3><p>Wipe every streak and start the whole bank fresh.</p><span class="badge" style="color:var(--stop-red)">'+m+' LOCKED IN RIGHT NOW</span></button>';
+    h += '</div>';
+
+    h += '<div id="topicpick" style="display:none"><select id="topicsel">'+topics.map(function(t){var n=Q.filter(function(q){return q.t===t;}).length;var md=Q.map(function(q,i){return q.t===t && prog[i] && prog[i].m ? 1:0;}).reduce(function(x,y){return x+y;},0);return '<option value="'+esc(t)+'">'+esc(t)+" ("+md+"/"+n+" locked in)</option>";}).join("")+'</select><div class="row"><button class="btn" id="gotopic">Start topic</button><button class="btn ghost" id="backtopic">Back</button></div></div>';
+    h += '</div>';
+    app.innerHTML = h;
+
+    Array.prototype.forEach.call(app.querySelectorAll(".mode"), function(b){
+      b.addEventListener("click", function(){
+        var mm = b.getAttribute("data-m");
+        if(mm === "review") startReview(null);
+        else if(mm === "exam") startExam();
+        else if(mm === "reset") confirmReset(b);
+        else {
+          app.querySelector(".modes").style.display = "none";
+          app.querySelector(".tag").textContent = "Pick a topic";
+          document.getElementById("topicpick").style.display = "block";
+        }
+      });
+    });
+    var gt = document.getElementById("gotopic");
+    if(gt){
+      gt.addEventListener("click", function(){
+        var t = document.getElementById("topicsel").value;
+        startTopic(t);
+      });
+      document.getElementById("backtopic").addEventListener("click", menu);
+    }
+  }
+
+  function confirmReset(btn){
+    if(btn.getAttribute("data-armed") === "1"){
+      prog = {}; saveProg(); menu();
+      return;
+    }
+    btn.setAttribute("data-armed","1");
+    var badge = btn.querySelector(".badge");
+    if(badge){ badge.textContent = "TAP AGAIN TO ERASE EVERYTHING"; }
+    btn.querySelector("h3").textContent = "Erase progress?";
+  }
+
+  // ---------------- FIXED-LENGTH ROUNDS (exam / topic) ----------------
+  function startExam(){ state = {mode:"fixed", list:shuffle(Q).slice(0,EXAM_LEN), i:0, examMode:true, answers:[], locked:false}; renderFixed(); }
+  function startTopic(t){ state = {mode:"fixed", list:shuffle(Q.filter(function(q){return q.t===t;})), i:0, examMode:false, answers:[], locked:false}; renderFixed(); }
+
+  function road(){
+    var s = '<div class="road">';
+    for(var i=0;i<state.list.length;i++){
+      var c = "lane";
+      if(i < state.answers.length) c += state.answers[i].correct ? " done" : " miss";
+      else if(i === state.i) c += " here";
+      s += '<div class="'+c+'"></div>';
+    }
+    s += "</div>";
+    var right = state.answers.filter(function(a){return a.correct;}).length;
+    s += '<div class="roadmeta"><span>'+(state.examMode ? "EXAM" : "TOPIC")+" &middot; QUESTION "+(state.i+1)+" OF "+state.list.length+"</span>";
+    s += "<span>"+(state.examMode ? "PASS MARK "+PASS_MARK+"/"+EXAM_LEN : right+" / "+state.answers.length+" CORRECT")+"</span></div>";
+    return s;
+  }
+
+  function renderFixed(){
+    var q = state.list[state.i];
+    var h = road();
+    h += '<div class="board">';
+    h += boardBody(q);
+    h += optsHTML(q);
+    h += '<div id="fb"></div>';
+    h += '<div class="row"><button class="btn ghost" id="quit">End session</button><span class="hint">Press 1&ndash;4 to answer</span></div>';
+    h += '</div>';
+    app.innerHTML = h;
+    state.locked = false;
+    Array.prototype.forEach.call(app.querySelectorAll(".opt"), function(b){
+      b.addEventListener("click", function(){ answerFixed(parseInt(b.getAttribute("data-i"),10)); });
+    });
+    document.getElementById("quit").addEventListener("click", function(){ state.answers.length ? fixedResults() : menu(); });
+  }
+
+  function answerFixed(pick){
+    if(state.locked) return;
+    state.locked = true;
+    var q = state.list[state.i];
+    var qid = Q.indexOf(q);
+    var correct = pick === q.a;
+    var res = recordAnswer(qid, correct);
+    state.answers.push({q:q, pick:pick, correct:correct});
+
+    var opts = app.querySelectorAll(".opt");
+    Array.prototype.forEach.call(opts, function(b,i){
+      b.disabled = true;
+      if(state.examMode){ if(i === pick) b.classList.add("picked"); }
+      else { if(i === q.a) b.classList.add("right"); else if(i === pick) b.classList.add("wrong"); }
+    });
+
+    if(!state.examMode){
+      var lk = res.nowMastered ? '<div class="lockmsg">&#10003; Locked in &mdash; retired from Smart Review</div>' : "";
+      document.getElementById("fb").innerHTML =
+        '<div class="explain"><span class="verdict '+(correct?"ok":"no")+'">'+(correct?"Correct":"Not quite")+'</span>'+esc(q.e)+lk+'</div>';
+    }
+
+    var lanes = app.querySelectorAll(".lane");
+    if(lanes[state.i]){ lanes[state.i].className = "lane " + (correct?"done":"miss"); }
+
+    var row = app.querySelector(".row");
+    row.innerHTML = "";
+    var next = document.createElement("button");
+    next.className = "btn";
+    next.textContent = state.i === state.list.length - 1 ? "See results" : "Next question";
+    next.addEventListener("click", function(){ state.i === state.list.length-1 ? fixedResults() : (state.i++, renderFixed()); });
+    row.appendChild(next);
+    var hint = document.createElement("span"); hint.className="hint"; hint.innerHTML="Press Enter"; row.appendChild(hint);
+    next.focus();
+  }
+
+  function fixedResults(){
+    var right = state.answers.filter(function(a){return a.correct;}).length;
+    var total = state.answers.length;
+    var pctr = Math.round(right/total*100);
+    var passed = state.examMode ? right >= PASS_MARK : pctr >= 80;
+
+    var byTopic = {};
+    state.answers.forEach(function(a){ var t=a.q.t; if(!byTopic[t]) byTopic[t]={r:0,n:0}; byTopic[t].n++; if(a.correct) byTopic[t].r++; });
+    var rows = Object.keys(byTopic).sort(function(a,b){ return (byTopic[a].r/byTopic[a].n)-(byTopic[b].r/byTopic[b].n); });
+
+    var h = '<div class="board">';
+    h += '<span class="stamp '+(passed?"pass":"fail")+'">'+(passed?"Pass":"Below the line")+'</span>';
+    h += '<div class="score">'+right+'<span style="font-size:32px;color:var(--slate)"> / '+total+'</span></div>';
+    h += '<p style="margin-top:10px;color:var(--slate);font-size:15px;line-height:1.5">'+
+         (state.examMode
+            ? (passed ? "That clears the real pass mark of 16 out of 20. Do it three times in a row before you go back to DriveTest." : "The real test needs 16 of 20. You were "+(PASS_MARK-right)+" short. The ones you missed are now queued in Smart Review.")
+            : pctr+" per cent on this topic. Anything under 80 per cent means it is not solid yet.")
+         + '</p>';
+
+    h += '<div class="bars"><span class="tag" style="margin-top:18px">By topic</span>';
+    rows.forEach(function(t){
+      var d=byTopic[t], p=Math.round(d.r/d.n*100);
+      var col = p>=80 ? "#2F7D32" : (p>=60 ? "var(--line-yellow)" : "var(--stop-red)");
+      h += '<div class="bar"><div><div class="name">'+esc(t)+' <span style="color:var(--slate);font-size:12px">('+d.r+'/'+d.n+')</span></div><div class="track"><div class="fill" style="width:'+p+'%;background:'+col+'"></div></div></div><div class="pct">'+p+'%</div></div>';
+    });
+    h += '</div>';
+
+    var misses = state.answers.filter(function(a){return !a.correct;});
+    var missIds = misses.map(function(a){ return Q.indexOf(a.q); });
+    if(misses.length){
+      h += '<span class="tag" style="margin-top:24px">What you missed</span>';
+      misses.forEach(function(a){
+        h += '<div class="missitem"><div class="mq">'+esc(a.q.q)+'</div><div class="mx">'+esc(a.q.o[a.pick])+'</div><div class="ma">'+esc(a.q.o[a.q.a])+'</div><div class="me">'+esc(a.q.e)+'</div></div>';
+      });
+    } else {
+      h += '<div class="explain" style="margin-top:22px"><span class="verdict ok">Clean sheet</span>Nothing missed this round.</div>';
+    }
+
+    h += '<div class="row">';
+    if(missIds.length) h += '<button class="btn" id="rdrill">Drill these misses now</button>';
+    h += '<button class="btn ghost" id="rreview">Smart Review</button>';
+    h += '<button class="btn ghost" id="rexam">New exam</button>';
+    h += '<button class="btn ghost" id="rmenu">Menu</button>';
+    h += '</div></div>';
+
+    app.innerHTML = h;
+    var d = document.getElementById("rdrill");
+    if(d) d.addEventListener("click", function(){ startReview(missIds); });
+    document.getElementById("rreview").addEventListener("click", function(){ startReview(null); });
+    document.getElementById("rexam").addEventListener("click", startExam);
+    document.getElementById("rmenu").addEventListener("click", menu);
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  // ---------------- SMART REVIEW (spaced repetition) ----------------
+  function buildReviewQueue(){
+    var all=[]; for(var i=0;i<Q.length;i++){ if(!(prog[i] && prog[i].m)) all.push(i); }
+    var missed = all.filter(function(i){ return prog[i] && prog[i].x; });
+    var fresh  = all.filter(function(i){ return !(prog[i] && prog[i].x); });
+    return shuffle(missed).concat(shuffle(fresh));
+  }
+
+  function startReview(seed){
+    var q = buildReviewQueue();
+    if(seed && seed.length){
+      var seedIds = seed.filter(function(id){ return !(prog[id] && prog[id].m); });
+      q = q.filter(function(id){ return seedIds.indexOf(id) === -1; });
+      q = shuffle(seedIds).concat(q);
+    }
+    state = { mode:"review", queue:q, answered:0, correct:0, sessionMissed:[], lockedIn:0, locked:false };
+    if(!q.length){ reviewEnd(true); return; }
+    renderReview();
+  }
+
+  function topReview(){
+    var m = masteredCount(), tot = Q.length, pct = Math.round(m/tot*100);
+    var s = '<div class="masterline">';
+    s += '<div style="min-width:220px;flex:1"><div class="lab"><b>'+m+' of '+tot+'</b> locked in</div><div class="meter"><div class="mfill" style="width:'+pct+'%"></div></div></div>';
+    s += '<div class="lab" style="text-align:right">Queue: '+state.queue.length+' left<br><span class="sm">Locked in this session: '+state.lockedIn+'</span></div>';
+    s += '</div>';
+    return s;
+  }
+
+  function renderReview(){
+    var id = state.queue[0];
+    var q = Q[id];
+    var p = pget(id);
+    var h = topReview();
+    h += '<div class="board">';
+    h += boardBody(q);
+    h += '<div class="pipsrow" id="mastery">'+pipsHTML(p.s)+'<span class="plab">'+guidance(p.s, p.x, p.m)+'</span></div>';
+    h += optsHTML(q);
+    h += '<div id="fb"></div>';
+    h += '<div class="row"><button class="btn ghost" id="quit">End session</button><span class="hint">Press 1&ndash;4 to answer</span></div>';
+    h += '</div>';
+    app.innerHTML = h;
+    state.locked = false;
+    Array.prototype.forEach.call(app.querySelectorAll(".opt"), function(b){
+      b.addEventListener("click", function(){ answerReview(parseInt(b.getAttribute("data-i"),10)); });
+    });
+    document.getElementById("quit").addEventListener("click", function(){ reviewEnd(false); });
+  }
+
+  function answerReview(pick){
+    if(state.locked) return;
+    state.locked = true;
+    var id = state.queue[0];
+    var q = Q[id];
+    var correct = pick === q.a;
+    var res = recordAnswer(id, correct);
+
+    state.answered++;
+    if(correct) state.correct++;
+    if(!correct && state.sessionMissed.indexOf(id) === -1) state.sessionMissed.push(id);
+    if(res.nowMastered) state.lockedIn++;
+
+    Array.prototype.forEach.call(app.querySelectorAll(".opt"), function(b,i){
+      b.disabled = true;
+      if(i === q.a) b.classList.add("right"); else if(i === pick) b.classList.add("wrong");
+    });
+
+    var mEl = document.getElementById("mastery");
+    if(mEl){ mEl.innerHTML = pipsHTML(res.streak) + '<span class="plab">'+guidance(res.streak, res.everMissed, res.mastered)+'</span>'; }
+
+    var lk = res.mastered ? '<div class="lockmsg">&#10003; Locked in &mdash; it will not come back unless you reset or recheck</div>'
+                          : '<div class="lockmsg" style="color:var(--slate)">&#8635; Back in the queue &mdash; you will see this again shortly</div>';
+    document.getElementById("fb").innerHTML =
+      '<div class="explain"><span class="verdict '+(correct?"ok":"no")+'">'+(correct?"Correct":"Not quite")+'</span>'+esc(q.e)+lk+'</div>';
+
+    state.queue.shift();
+    if(!res.mastered){
+      var gap = correct ? 9 : 4;
+      var pos = Math.min(gap, state.queue.length);
+      state.queue.splice(pos, 0, id);
+    }
+
+    var row = app.querySelector(".row");
+    row.innerHTML = "";
+    var next = document.createElement("button");
+    next.className = "btn";
+    next.textContent = state.queue.length ? "Next card" : "Finish";
+    next.addEventListener("click", function(){ state.queue.length ? renderReview() : reviewEnd(true); });
+    row.appendChild(next);
+    var end = document.createElement("button"); end.className="btn ghost"; end.textContent="End session";
+    end.addEventListener("click", function(){ reviewEnd(false); });
+    row.appendChild(end);
+    var hint = document.createElement("span"); hint.className="hint"; hint.innerHTML="Press Enter"; row.appendChild(hint);
+    next.focus();
+  }
+
+  function reviewEnd(cleared){
+    var m = masteredCount(), tot = Q.length, pct = Math.round(m/tot*100);
+    var acc = state.answered ? Math.round(state.correct/state.answered*100) : 0;
+
+    var h = '<div class="board">';
+    if(cleared && pendingCount() === 0){
+      h += '<span class="stamp pass">Deck cleared</span>';
+      h += '<div class="score">'+m+'<span style="font-size:32px;color:var(--slate)"> / '+tot+'</span></div>';
+      h += '<p style="margin-top:10px;color:var(--slate);font-size:15px;line-height:1.5">Every card in the bank is locked in. To make forgetting work for you, come back tomorrow and hit <b>Recheck learned cards</b> &mdash; it puts everything back into rotation needing one more correct each, which is how you turn a cram into something that sticks.</p>';
+    } else {
+      h += '<span class="tag">Session over</span>';
+      h += '<div class="score" style="font-size:56px">'+m+' <span style="font-size:26px;color:var(--slate)">/ '+tot+' locked in</span></div>';
+      h += '<div class="meter" style="background:#E2DFD2;margin-top:12px"><div class="mfill" style="width:'+pct+'%"></div></div>';
+      h += '<p style="margin-top:14px;color:var(--slate);font-size:15px;line-height:1.5">Answered '+state.answered+' this session at '+acc+' per cent, and locked in '+state.lockedIn+' new card'+(state.lockedIn===1?"":"s")+'. '+(pendingCount()>0? (pendingCount()+' still need work &mdash; Smart Review will pick up right where you left off.') : "")+'</p>';
+    }
+
+    if(state.sessionMissed.length){
+      h += '<span class="tag" style="margin-top:22px">Missed this session</span>';
+      state.sessionMissed.forEach(function(id){
+        var q = Q[id];
+        h += '<div class="missitem"><div class="mq">'+esc(q.q)+'</div><div class="ma">'+esc(q.o[q.a])+'</div><div class="me">'+esc(q.e)+'</div></div>';
+      });
+    }
+
+    h += '<div class="row">';
+    if(pendingCount() > 0) h += '<button class="btn" id="keep">Keep reviewing</button>';
+    if(m > 0) h += '<button class="btn '+(pendingCount()>0?"ghost":"")+'" id="recheck">Recheck learned cards</button>';
+    h += '<button class="btn ghost" id="rmenu">Menu</button>';
+    h += '</div></div>';
+
+    app.innerHTML = h;
+    var k = document.getElementById("keep"); if(k) k.addEventListener("click", function(){ startReview(null); });
+    var rc = document.getElementById("recheck"); if(rc) rc.addEventListener("click", recheckLearned);
+    document.getElementById("rmenu").addEventListener("click", menu);
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  function recheckLearned(){
+    for(var i=0;i<Q.length;i++){ if(prog[i] && prog[i].m){ prog[i].m = false; prog[i].s = Math.max(0, MASTERY-1); } }
+    saveProg();
+    startReview(null);
+  }
+
+  document.addEventListener("keydown", function(e){
+    if(!state || !state.mode) return;
+    if(e.key >= "1" && e.key <= "4" && !state.locked){
+      var b = app.querySelector('.opt[data-i="'+(parseInt(e.key,10)-1)+'"]');
+      if(b) b.click();
+    }
+    if(e.key === "Enter" && state.locked){
+      var n = app.querySelector(".row .btn");
+      if(n){ e.preventDefault(); n.click(); }
+    }
+  });
+
+  var note = document.getElementById("savenote");
+  if(note){
+    note.textContent = canPersist
+      ? "Your progress is saved on this device \u2014 close the tab and your locked-in cards stay locked in. "
+      : "Note: progress lasts for this browser session only here; reopening the file starts fresh. ";
+  }
+
+  var share = document.getElementById("sharelink");
+  if(share){
+    share.addEventListener("click", function(ev){
+      ev.preventDefault();
+      var link = SHARE_BASE + "#p=" + btoa(JSON.stringify(prog));
+      window.__lastShareLink = link;
+      function ok(){ if(note) note.textContent = "Progress link copied. Open it on any device and your cards come with you. "; }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(link).then(ok, function(){ window.prompt("Copy this link:", link); });
+      } else {
+        window.prompt("Copy this link:", link);
+      }
+    });
+  }
+
+  if("serviceWorker" in navigator && location.protocol === "https:"){
+    try{ navigator.serviceWorker.register("sw.js"); }catch(e){}
+  }
+
+  loadProg().then(importFromHash).then(menu);
+})();
+</script>
